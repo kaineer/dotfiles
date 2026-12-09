@@ -14,5 +14,13 @@
   "telemetry": false,
   "minimum_contrast": 1.0,
   "appearance": "dark",
-  "theme": "nord"
+  "theme": "nord",
+  "layouts": {
+    "main": {
+      "pane_gaps": "8"
+    },
+    "main-cards": {
+      "pane_gaps": "8"
+    }
+  }
 }

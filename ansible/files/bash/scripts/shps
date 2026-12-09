@@ -21,12 +21,11 @@ Usage:
        Без --prompt-file POST не отправляется: только забираем уже доступное.
     4. Поллинг GET /routes/image?kind=image&appPlatform=web,
        пока не найдём URL'ы masterpiecer-images.s3.yandex.net/...:N.
-    5. Скачиваем картинки в outdir и обновляем meta.yaml
-       (md5 промпта → текст + список id файлов).
+    5. Скачиваем картинки в outdir.
+       Имя без суффикса -[1-6] не сохраняем, в консоль пишем [did not render].
 """
 
 import argparse
-import hashlib
 import json
 import re
 import shutil
@@ -38,7 +37,6 @@ from datetime import datetime
 from pathlib import Path
 
 import requests
-import yaml
 
 
 BASE = "https://shedevrum.ai"
@@ -49,6 +47,8 @@ DEFAULT_MODEL = "v11"
 DEFAULT_ASPECT = "9/16"
 
 IMAGE_HOST_MARKER = "masterpiecer-images.s3.yandex.net"
+# Слоты генерации: имя заканчивается на -1 … -6 (до расширения).
+RENDER_SUFFIX_RE = re.compile(r"-[1-6]$")
 POLL_FRAMES = ("[    ]", "[󰨓   ]", "[󰨓󰨓  ]", "[󰨓󰨓󰨓 ]", "[󰨓󰨓󰨓󰨓]")
 # 󰨓
 
@@ -386,12 +386,10 @@ def extract_result_time(obj) -> int | None:
 
 
 def poll_sleep_seconds(eta: int | None) -> float:
-    """Пауза между GET: не меньше 5с, иначе 80% от эстимейта.
-      При eta значительно больше минуты, ограничивать 60s сверху.
-    """
+    """Пауза между GET: не меньше 5с, иначе 80% от эстимейта."""
     if eta is None:
         return 5.0
-    return max(5.0, min(60, 0.8 * eta))
+    return max(5.0, 0.8 * eta)
 
 
 # ---------- основной флоу ----------
@@ -511,103 +509,29 @@ def poll_until_ready(
         raise
 
 
-def extract_file_id(urls: list) -> str | None:
-    """
-    ID из URL картинки: .../ID:N → ID (файлы ID-1.jpg … ID-6.jpg).
-    """
-    if not urls:
-        return None
-    name = urls[0].rsplit("/", 1)[-1].split("?", 1)[0]
-    if ":" in name:
-        base = name.rsplit(":", 1)[0].strip()
-        return base or None
-    m = re.match(r"^(.+)-\d+(?:\.(?:jpe?g|png|webp))?$", name, re.I)
-    return m.group(1) if m else None
+def image_filename(url: str) -> str:
+    name = url.rsplit("/", 1)[-1].replace(":", "-")
+    if not name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        name += ".jpg"
+    return name
 
 
-def prompt_md5(prompt_text: str) -> str:
-    return hashlib.md5(prompt_text.encode("utf-8")).hexdigest()
-
-
-class _MetaDumper(yaml.SafeDumper):
-    """Dumper с literal-блоком и нормальными отступами списков."""
-
-    def increase_indent(self, flow=False, indentless=False):
-        return super().increase_indent(flow, False)
-
-
-def _represent_str(dumper, data):
-    style = "|" if "\n" in data else None
-    return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
-
-
-_MetaDumper.add_representer(str, _represent_str)
-
-
-def update_meta_yaml(
-    outdir: Path,
-    prompt_text: str,
-    file_id: str | None,
-) -> None:
-    """
-    meta.yaml:
-      <md5(prompt)>:
-        prompt: |
-          ...
-        id:
-          - <file_id>
-    Один промпт — одна запись; повторные генерации только дополняют id.
-    """
-    outdir.mkdir(parents=True, exist_ok=True)
-    meta_path = outdir / "meta.yaml"
-    data: dict = {}
-    if meta_path.exists():
-        loaded = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
-        if isinstance(loaded, dict):
-            data = loaded
-
-    key = prompt_md5(prompt_text)
-    entry = data.get(key)
-    if not isinstance(entry, dict):
-        entry = {}
-    entry["prompt"] = prompt_text
-
-    ids = entry.get("id")
-    if not isinstance(ids, list):
-        ids = []
-    ids = [str(x) for x in ids if x is not None and str(x).strip()]
-    if file_id and file_id not in ids:
-        ids.append(file_id)
-    entry["id"] = ids
-    data[key] = entry
-
-    meta_path.write_text(
-        yaml.dump(
-            data,
-            Dumper=_MetaDumper,
-            allow_unicode=True,
-            default_flow_style=False,
-            sort_keys=False,
-            width=1000,
-        ),
-        encoding="utf-8",
-    )
+def is_rendered_name(name: str) -> bool:
+    """True, если ствол имени заканчивается суффиксом -[1-6]."""
+    return RENDER_SUFFIX_RE.search(Path(name).stem) is not None
 
 
 def download_images(session: requests.Session, urls: list, outdir: Path) -> None:
     outdir.mkdir(parents=True, exist_ok=True)
-    total = len(urls)
-    last_name = ""
+    names = [image_filename(url) for url in urls]
+    jobs = [(url, name) for url, name in zip(urls, names) if is_rendered_name(name)]
+    total = len(jobs)
     dest = None
+    saved = 0
     try:
-        for i, url in enumerate(urls, start=1):
-            name = url.rsplit("/", 1)[-1].replace(":", "-")
-            if not name.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
-                name += ".jpg"
+        for url, name in jobs:
             dest = outdir / name
-            last_name = name
-
-            _rewrite(f"[dl] {i - 1}/{total}: {name}")
+            _rewrite(f"[dl] {saved}/{total}: {name}")
 
             r = session.get(url, timeout=60, stream=True)
             r.raise_for_status()
@@ -615,25 +539,24 @@ def download_images(session: requests.Session, urls: list, outdir: Path) -> None
                 for chunk in r.iter_content(8192):
                     f.write(chunk)
 
-            _rewrite(f"[dl] {i}/{total}")
+            saved += 1
+            _rewrite(f"[dl] {saved}/{total}")
     except Exception as e:
-        done = i - 1 if "i" in locals() else 0
         _break_live()
         where = dest.name if dest is not None else "?"
         raise RuntimeError(
-            f"[dl] STOPPED at {done}/{total} ({where}): {e}"
+            f"[dl] STOPPED at {saved}/{total} ({where}): {e}"
         ) from e
 
     _clear_live()
     _write(f" file://{str(outdir.resolve())}")
-    l = len(urls)
-    for i, url in enumerate(urls):
-        name = url.rsplit("/", 1)[-1]
-        prefix = "├─"
-        if l - 1 == i:
-            prefix = "╰─"
-        filename = name.replace(":", "-")
-        _write(f" {prefix}./{filename}.jpg") 
+    last = len(names) - 1
+    for i, name in enumerate(names):
+        prefix = "╰─" if i == last else "├─"
+        if is_rendered_name(name):
+            _write(f" {prefix}./{name}")
+        else:
+            _write(f" {prefix}[did not render]") 
 
 def default_outdir() -> Path:
     """
@@ -676,13 +599,12 @@ def save_result(
     urls: list,
     outdir: Path,
     prompt_text: str | None,
-    result_id: str | None = None,
 ) -> None:
-    """Скачать картинки и при наличии промпта обновить meta.yaml + уведомления."""
+    """Скачать картинки и при наличии промпта дописать README + уведомления."""
     download_images(session, urls, outdir)
     if prompt_text:
-        file_id = result_id or extract_file_id(urls)
-        update_meta_yaml(outdir, prompt_text, file_id)
+        with open(outdir / "README.md", "a") as f:
+            f.write(f"---\n{prompt_text}\n")
         notify_complete(prompt_text)
 
 
@@ -756,7 +678,7 @@ def watch_remote(
                 )
                 if ready_prompt:
                     prompt = ready_prompt
-            save_result(session, urls, outdir, prompt, result_id=rid)
+            save_result(session, urls, outdir, prompt)
             saved_ids.add(rid)
             _write(f"[watch] saved {len(saved_ids)} id(s), listening…")
 
