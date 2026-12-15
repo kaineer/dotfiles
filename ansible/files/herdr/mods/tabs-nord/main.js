@@ -1,6 +1,71 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, setShared, layout, settings } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, setShared, layout, settings, checking } from "herdr";
+
+const RECENT_CLOSED_KEY = "recent-closed.dirs"; // recent-closed tracker in tabs-nord
+const RECENT_CLOSED_MAX = 40;
+
+function recentKey(folder, machine) {
+  return `${machine ?? ""}\0${folder}`;
+}
+
+function rememberClosed(entries) {
+  if (!entries?.length || checking()) return;
+  let list = Array.isArray(shared(RECENT_CLOSED_KEY)) ? shared(RECENT_CLOSED_KEY).filter((e) => e?.folder) : [];
+  for (const e of entries) {
+    if (!e?.folder) continue;
+    const k = recentKey(e.folder, e.machine);
+    list = list.filter((x) => recentKey(x.folder, x.machine) !== k);
+    list.unshift({
+      folder: e.folder,
+      machine: e.machine ?? null,
+      at: Date.now(),
+      tab: e.tab ?? null,
+      space: e.space ?? null,
+    });
+  }
+  setShared(RECENT_CLOSED_KEY, list.slice(0, RECENT_CLOSED_MAX));
+}
+
+function foldersForTab(tabId) {
+  const paneList = panes();
+  for (const s of spaces()) {
+    const tab = (s.tabs ?? []).find((t) => t.id === tabId);
+    if (!tab) continue;
+    const folders = [];
+    const seen = new Set();
+    for (const p of paneList) {
+      if (p.tab !== tabId || !p.cwd) continue;
+      const k = recentKey(p.cwd, s.machine);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      folders.push({ folder: p.cwd, machine: s.machine ?? null, tab: tab.name, space: s.name });
+    }
+    if (!folders.length && s.folder) {
+      folders.push({ folder: s.folder, machine: s.machine ?? null, tab: tab.name, space: s.name });
+    }
+    return folders;
+  }
+  return [];
+}
+
+function tabSnapshot() {
+  const byTab = {};
+  for (const s of spaces()) {
+    for (const tab of s.tabs ?? []) byTab[tab.id] = foldersForTab(tab.id);
+  }
+  return byTab;
+}
+
+function trackClosedTabs(prev) {
+  const next = tabSnapshot();
+  const gone = [];
+  for (const id of Object.keys(prev ?? {})) {
+    if (!(id in next)) gone.push(...(prev[id] ?? []));
+  }
+  if (gone.length) rememberClosed(gone);
+  return next;
+}
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -15,6 +80,12 @@ export default class Tabs extends View {
   init() {
     this.pressed = null;
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
+    this.tabSnap = null;
+  }
+
+  closeTab(id) {
+    rememberClosed(foldersForTab(id));
+    run("tab.close", { id });
   }
 
   // The side panel is remembered per space: switching shows that space's choice
@@ -46,6 +117,7 @@ export default class Tabs extends View {
   }
 
   render() {
+    this.tabSnap = trackClosedTabs(this.tabSnap ?? {});
     const t = theme();
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
@@ -77,7 +149,7 @@ export default class Tabs extends View {
         .child(div().max_w(170).truncate().child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(3).bg(t[c.status])))
-        .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(t.dim).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))));
+        .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(t.dim).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); this.closeTab(c.id); }).child(svg("mods/pane/close.svg").size(12))));
     };
     // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons.
     const lightsPadding = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
@@ -111,3 +183,4 @@ export default class Tabs extends View {
         .child(button("close-window", w.platform === "windows" ? svg("mods/tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));
   }
 }
+

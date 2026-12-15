@@ -48,6 +48,7 @@ local link_dirs = [
   { path: 'mods/markdown-reader-pane', name: 'markdown-reader-pane mod' },
   { path: 'mods/workspace-chrome-nord', name: 'nord workspace chrome' },
   { path: 'mods/workspace-status-nord', name: 'nord workspace status' },
+  { path: 'mods/recent-closed', name: 'recent closed folders' },
   { path: 'sounds', name: 'notification sounds' },
 ];
 

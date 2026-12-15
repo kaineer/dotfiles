@@ -1,0 +1,16 @@
+{
+  "place": "none",
+  "overlay": {
+    "kind": "dialog",
+    "width": 560,
+    "height": 440
+  },
+  "palette": [
+    {
+      "title": "Recent closed folders",
+      "command": "mod.open",
+      "args": { "name": "recent-closed" },
+      "words": "recent closed folder directory space reopen"
+    }
+  ]
+}
