@@ -84,6 +84,7 @@
     "ctrl-alt-shift-g": "mod.open:gitview-sidebar",
     "ctrl-alt-g": "mod.open:gitview-tab",
     "ctrl-space o v": "mod.open:markdown-reader-pane",
+    "ctrl-space ctrl-h": "mod.open:recent-closed",
     "ctrl-space o w": "app.whats_new"
   },
   "terminal": {

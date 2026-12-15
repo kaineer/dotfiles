@@ -48,7 +48,9 @@ IMAGE_URL = BASE + "/routes/image"
 IMAGE_URL_KIND = BASE + "/routes/image?kind=image&appPlatform=web"
 
 DEFAULT_MODEL = "v11"
-DEFAULT_ASPECT = "9/16"
+# cocktail_v2, v6_mishka, v2025_10_16_cheburashka, v11
+DEFAULT_ASPECT = "16/9"
+# DEFAULT_ASPECT = "9/16"
 
 IMAGE_HOST_MARKER = "masterpiecer-images.s3.yandex.net"
 # Слоты генерации: имя заканчивается на -1 … -6 (до расширения).
@@ -187,6 +189,16 @@ def parse_curl_file(path: Path) -> dict:
 
 # ---------- промпт ----------
 
+def aspect_ratio():
+    return (
+        os.environ.get("SHPS_ASPECT") or DEFAULT_ASPECT
+    )
+
+def model():
+    return (
+        os.environ.get("SHPS_MODEL") or DEFAULT_MODEL
+    )
+
 def load_prompt(path: Path) -> dict:
     """
     Если файл — валидный JSON с полем prompt, возвращаем его как payload.
@@ -207,8 +219,8 @@ def load_prompt(path: Path) -> dict:
     return {
         "kind": "image",
         "prompt": text,
-        "aspectRatio": DEFAULT_ASPECT,
-        "modelVersionID": DEFAULT_MODEL,
+        "aspectRatio": aspect_ratio(),
+        "modelVersionID": model(),
         "withExtraImages": True,
     }
 

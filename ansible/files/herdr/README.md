@@ -20,7 +20,7 @@
 | `themes/nord.json` | палитра |
 | `layouts/main-nord.json` | окно: spaces-nord, agents, tabs-nord, Files/gitview |
 | `mods/spaces-nord` | сайдбар spaces |
-| `mods/tabs-nord` | табы + память панели по space; chrome dim при `!window().active` |
+| `mods/tabs-nord` | табы + память панели; пишет закрытые cwd в `recent-closed.dirs`; chrome dim при `!window().active` |
 | `mods/workspace-chrome-nord` | бренд/футер; «inactive» когда окно без фокуса |
 | `mods/workspace-status-nord` | статус; подсказка «click to focus» без фокуса окна |
 | `mods/files-toggle` | `ctrl-space o f` — Files |
@@ -29,6 +29,7 @@
 | `mods/on-screen` | terminal right-click / `ctrl-shift-o` (symlink на весь каталог) |
 | `mods/markdown-reader` | Markdown reader (дерево + поиск; авто README.md в корне; ↑↓/hjkl, Enter прячет сайдбар, h открывает) |
 | `mods/markdown-reader-pane` | сплит reader справа от focused pane |
+| `mods/recent-closed` | недавно закрытые каталоги → `space.new`; `ctrl-space ctrl-h` |
 
 `vim-nav` не используется (навигация в `keys.json` + neovim); каталог
 удаляется при прогоне.
@@ -58,6 +59,7 @@
 | `ctrl-shift-o` | on-screen |
 | `ctrl-shift-m` | markdown-reader (диалог) |
 | `ctrl-shift-r` / `ctrl-space o v` | markdown-reader-pane (сплит) |
+| `ctrl-space ctrl-h` | recent-closed (папки закрытых табов → space) |
 | `ctrl-space o f` / `o g` | Files / Changes |
 
 `on-screen`: только Neovim (`letters.nvim: "v"`), без VS Code/Zed.
