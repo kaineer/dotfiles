@@ -23,9 +23,12 @@ Usage:
        пока не найдём URL'ы masterpiecer-images.s3.yandex.net/...:N.
     5. Скачиваем картинки в outdir.
        Имя без суффикса -[1-6] не сохраняем, в консоль пишем [did not render].
+       Если такой файл сохранён, его id дописываем в meta.yaml
+       (md5 промпта → id[]), если этого id там ещё нет.
 """
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -37,6 +40,7 @@ from datetime import datetime
 from pathlib import Path
 
 import requests
+import yaml
 
 
 BASE = "https://shedevrum.ai"
@@ -533,13 +537,100 @@ def is_rendered_name(name: str) -> bool:
     return RENDER_SUFFIX_RE.search(Path(name).stem) is not None
 
 
-def download_images(session: requests.Session, urls: list, outdir: Path) -> None:
+def batch_id_from_name(name: str) -> str | None:
+    """e6e6…-2.jpg → e6e6… ; без суффикса -[1-6] id нет."""
+    stem = Path(name).stem
+    m = RENDER_SUFFIX_RE.search(stem)
+    if not m:
+        return None
+    batch_id = stem[: m.start()].strip()
+    return batch_id or None
+
+
+def batch_ids_from_names(names: list[str]) -> list[str]:
+    found: list[str] = []
+    for name in names:
+        batch_id = batch_id_from_name(name)
+        if batch_id and batch_id not in found:
+            found.append(batch_id)
+    return found
+
+
+def prompt_md5(prompt_text: str) -> str:
+    return hashlib.md5(prompt_text.encode("utf-8")).hexdigest()
+
+
+class _MetaDumper(yaml.SafeDumper):
+    """Dumper с literal-блоком и нормальными отступами списков."""
+
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
+
+
+def _represent_str(dumper, data):
+    style = "|" if "\n" in data else None
+    return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
+
+
+_MetaDumper.add_representer(str, _represent_str)
+
+
+def update_meta_yaml(outdir: Path, prompt_text: str, file_ids: list[str]) -> None:
+    """
+    meta.yaml:
+      <md5(prompt)>:
+        prompt: ...
+        id:
+          - <file_id>
+    Один промпт — одна запись; повторные генерации только дополняют id.
+    """
+    if not file_ids:
+        return
+    outdir.mkdir(parents=True, exist_ok=True)
+    meta_path = outdir / "meta.yaml"
+    data: dict = {}
+    if meta_path.exists():
+        loaded = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            data = loaded
+
+    key = prompt_md5(prompt_text)
+    entry = data.get(key)
+    if not isinstance(entry, dict):
+        entry = {}
+    entry["prompt"] = prompt_text
+
+    ids = entry.get("id")
+    if not isinstance(ids, list):
+        ids = []
+    ids = [str(x) for x in ids if x is not None and str(x).strip()]
+    for file_id in file_ids:
+        if file_id not in ids:
+            ids.append(file_id)
+    entry["id"] = ids
+    data[key] = entry
+
+    meta_path.write_text(
+        yaml.dump(
+            data,
+            Dumper=_MetaDumper,
+            allow_unicode=True,
+            default_flow_style=False,
+            sort_keys=False,
+            width=1000,
+        ),
+        encoding="utf-8",
+    )
+
+
+def download_images(session: requests.Session, urls: list, outdir: Path) -> list[str]:
     outdir.mkdir(parents=True, exist_ok=True)
     names = [image_filename(url) for url in urls]
     jobs = [(url, name) for url, name in zip(urls, names) if is_rendered_name(name)]
     total = len(jobs)
     dest = None
     saved = 0
+    saved_names: list[str] = []
     try:
         for url, name in jobs:
             dest = outdir / name
@@ -552,6 +643,7 @@ def download_images(session: requests.Session, urls: list, outdir: Path) -> None
                     f.write(chunk)
 
             saved += 1
+            saved_names.append(name)
             _rewrite(f"[dl] {saved}/{total}")
     except Exception as e:
         _break_live()
@@ -568,7 +660,8 @@ def download_images(session: requests.Session, urls: list, outdir: Path) -> None
         if is_rendered_name(name):
             _write(f" {prefix}./{name}")
         else:
-            _write(f" {prefix}[did not render]") 
+            _write(f" {prefix}[did not render]")
+    return saved_names
 
 def default_outdir() -> Path:
     """
@@ -612,11 +705,10 @@ def save_result(
     outdir: Path,
     prompt_text: str | None,
 ) -> None:
-    """Скачать картинки и при наличии промпта дописать README + уведомления."""
-    download_images(session, urls, outdir)
+    """Скачать картинки и при наличии промпта обновить meta.yaml + уведомления."""
+    saved_names = download_images(session, urls, outdir)
     if prompt_text:
-        with open(outdir / "README.md", "a") as f:
-            f.write(f"---\n{prompt_text}\n")
+        update_meta_yaml(outdir, prompt_text, batch_ids_from_names(saved_names))
         notify_complete(prompt_text)
 
 
@@ -697,7 +789,7 @@ def watch_remote(
         time.sleep(interval_s)
 
 
-def parse_arguments():
+def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--curl-file", required=True, type=Path)
     ap.add_argument("--prompt-file", type=Path)
@@ -710,10 +802,7 @@ def parse_arguments():
     )
     ap.add_argument("--outdir", default=default_outdir(), type=Path)
     ap.add_argument("--poll-timeout", default=600, type=int)
-    return ap.parse_args()
-
-def main():
-    args = parse_arguments()
+    args = ap.parse_args()
 
     try:
         parsed = parse_curl_file(args.curl_file)
