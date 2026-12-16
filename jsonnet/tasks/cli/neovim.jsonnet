@@ -2,7 +2,7 @@ local ctx = import 'ctx.jsonnet';
 local F = import 'file-task.jsonnet';
 local GHR = import 'github-release.jsonnet';
 
-local nvim_version = '0.12.0';
+local nvim_version = '0.13.0';
 local nvim_arch = 'linux-x86_64';
 local nvim_repository = 'https://github.com/neovim/neovim';
 local nvim_bin = ctx.home + '/bin/nvim';
