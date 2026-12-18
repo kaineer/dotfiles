@@ -63,7 +63,8 @@ fi
 
 # __ctrl_ "o" "lf ." "open lf filemanager"
 
-__ctrl_ "o" "yazi ." "open yazi filemanager"
+# __ctrl_ "o" "yazi ." "open yazi filemanager"
+__ctrl_ "o" "lsi ." "open lsi"
 __ctrl_ "a" "ag" "run agent in current dir"
 
 __ctrl_ "u" "cd -" "move directory back"
