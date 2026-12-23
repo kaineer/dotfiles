@@ -1,5 +1,6 @@
 // -- bash scripts linked into ~/bin
 [
+  'ag',
   'ai',
   'aid',
   'aid.py',

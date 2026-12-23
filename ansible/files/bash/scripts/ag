@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+
+# export NO_COLOR=1
+
+_d() {
+  [[ "$DEBUG" == "true" ]] && echo "[debug]" $@
+}
+
+_under_cache_root() {
+  local path="$1" root="$2"
+  local path_real root_real
+  path_real=$(readlink -f "$path") || return 1
+  root_real=$(readlink -f "$root") || return 1
+  [[ "$(dirname "$path_real")" == "$root_real" ]]
+}
+
+remove_cache_dir() {
+  local path="$1" root="$2"
+  [[ -e "$path" ]] || return 0
+  if ! _under_cache_root "$path" "$root"; then
+    echo "Отказ: путь вне кэша агента: $path" >&2
+    return 1
+  fi
+  rm -rf -- "$(readlink -f "$path")"
+}
+
+has_sessions() {
+  printf "%s\n" "$1" | awk -F'\t' '$1 != "__NEW__" && $1 != "" { found=1 } END { exit !found }'
+}
+
+delete_workspace_from_history() {
+  local selected_dir="$1" proj="$2"
+  local trusted wp md5 chats_root
+
+  if [[ -z "$proj" || ! -d "$proj" ]]; then
+    echo "Не найден кэш для $selected_dir" >&2
+    return 1
+  fi
+
+  trusted="$proj/.workspace-trusted"
+  if [[ ! -f "$trusted" ]]; then
+    echo "Не найден .workspace-trusted в $proj" >&2
+    return 1
+  fi
+
+  wp=$(jq -r '.workspacePath' "$trusted")
+  if [[ "$wp" != "$selected_dir" ]]; then
+    echo "Кэш не соответствует каталогу $selected_dir" >&2
+    return 1
+  fi
+
+  remove_cache_dir "$proj" "$HOME/.cursor/projects" || return 1
+
+  md5=$(echo -n "$selected_dir" | md5sum | awk '{print $1}')
+  for chats_root in "$HOME/.config/cursor/chats" "$HOME/.cursor/chats"; do
+    [[ -d "$chats_root/$md5" ]] || continue
+    remove_cache_dir "$chats_root/$md5" "$chats_root" || return 1
+  done
+
+  echo "Каталог удалён из истории: $selected_dir"
+}
+
+run_fzf() {
+  local script_dir selected_dir proj sessions choice session_id
+  script_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
+  while true; do
+    selected_dir=$(jq -r '.workspacePath' "$HOME"/.cursor/projects/*/.workspace-trusted 2>/dev/null \
+      | sort -u \
+      | fzf --prompt="workspace> ")
+    [[ -z "$selected_dir" ]] && return 0
+
+    proj=$(jq -r --arg d "$selected_dir" 'select(.workspacePath == $d) | input_filename' \
+      "$HOME"/.cursor/projects/*/.workspace-trusted 2>/dev/null \
+      | head -n1 \
+      | xargs -r dirname)
+
+    sessions=$(python3 "$script_dir/ag.py" "$proj/agent-transcripts")
+    if ! has_sessions "$sessions"; then
+      sessions="${sessions}"$'\n'"__DELETE__"$'\t'"Удалить каталог из истории"
+    fi
+
+    choice=$(printf "%s\n" "$sessions" \
+      | fzf --delimiter=$'\t' --with-nth=2 --prompt="session ($selected_dir)> ")
+    [[ -z "$choice" ]] && return 0
+
+    session_id="${choice%%$'\t'*}"
+
+    if [[ "$session_id" == "__DELETE__" ]]; then
+      delete_workspace_from_history "$selected_dir" "$proj" || true
+      continue
+    fi
+
+    cd "$selected_dir" || return 1
+    if [[ "$session_id" == "__NEW__" ]]; then
+      _d "Run new session for ${selected_dir}…"
+      agent --trust
+    else
+      _d "Resume session ${session_id} in ${selected_dir}…"
+      agent --resume "$session_id"
+    fi
+    return $?
+  done
+}
+
+run_agent() {
+  if [[ "$1" == "f" || "$1" == "fzf" ]]; then
+    run_fzf
+    return $?
+  fi
+
+  local current_dir=$(pwd -P)
+  _d "current_dir=$current_dir"
+
+  local md5=$(echo -n "$current_dir" | md5sum | awk '{print $1}')
+  _d "md5=$md5"
+
+  local dir="$HOME/.config/cursor/chats/$md5"
+  _d "dir=$dir"
+
+  if [[ "$1" == "" ]]; then
+    if compgen -G "$dir"/*/store.db >/dev/null; then
+      _d "Continue session…"
+      agent --continue
+    else
+      _d "Run new session for ${current_dir}…"
+      agent --trust
+    fi
+  else
+    agent $@
+  fi
+}
+
+run_agent $@
