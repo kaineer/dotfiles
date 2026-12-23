@@ -57,7 +57,7 @@ edit_script() {
 }
 
 edit_script_list() {
-  $EDITOR $DF_DIR/ansible/vars/scripts.yml
+  $EDITOR $DF_DIR/jsonnet/config/bash-scripts.jsonnet
 }
 
 apply_dotfiles() {
