@@ -40,6 +40,7 @@ function matches(row, q) {
 export default class RecentClosed extends View {
   init(_props, cx) {
     this.at = 0;
+    this.opened = false;
     this.filter = "";
     this.handle = cx.focus_handle();
     this.input = InputState.new({ placeholder: "Filter folders…" });
@@ -61,8 +62,10 @@ export default class RecentClosed extends View {
   }
 
   openAt(i) {
+    if (this.opened) return;
     const row = this.rows()[i];
     if (!row) return;
+    this.opened = true;
     const args = { folder: row.folder };
     if (row.machine) args.machine = row.machine;
     run("space.new", args);
@@ -152,10 +155,8 @@ export default class RecentClosed extends View {
             .on_click((_e, cx) => this.clear(cx)).child("clear")))))
       .child(h_flex().h(34).flex_none().px(10).gap(8).items_center().rounded(8).border_1()
         .border_color(t.accent).bg(t.background)
-        .on_key_down((e, cx) => { this.key(e, cx); })
         .child(Input.new(this.input).flex_1().h_full().text_size(12.8).text_color(t.foreground)
-          .accessibility_label("Filter recent folders")
-          .on_key_down((e, cx) => { this.key(e, cx); })))
+          .accessibility_label("Filter recent folders")))
       .when(!all.length, (el) => el.child(div().flex_1().p(16).text_color(t.muted)
         .child("Nothing yet. Close a tab — its folder lands here.")))
       .when(all.length > 0 && !rows.length, (el) => el.child(div().flex_1().p(16).text_color(t.muted)
