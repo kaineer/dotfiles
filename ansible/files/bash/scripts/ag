@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 
-# export NO_COLOR=1
-
 _d() {
   [[ "$DEBUG" == "true" ]] && echo "[debug]" $@
 }

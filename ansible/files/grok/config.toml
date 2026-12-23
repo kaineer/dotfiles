@@ -1,0 +1,7 @@
+[ui]
+permission_mode = "ask"
+theme = "terminal"
+screen_mode = "minimal"
+
+[features]
+terminal_theme = true

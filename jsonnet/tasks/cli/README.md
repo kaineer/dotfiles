@@ -31,6 +31,7 @@ CLI и shell на всех машинах. Сборка: `main.jsonnet` (пор�
 | `yazi.jsonnet` | yazi (cargo) + конфиг/плагины |
 | `fzf.jsonnet` | fzf (GitHub release) + completion |
 | `neovim.jsonnet` | nvim (GitHub release) + конфиг |
+| `grok.jsonnet` | `~/.grok` + линк `config.toml` |
 | `node.jsonnet` | fnm (роль ansible-fnm) |
 
 Конфиги/файлы обычно лежат в `ansible/files/<name>/`.

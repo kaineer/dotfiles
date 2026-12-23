@@ -17,6 +17,7 @@ local yazi = import 'yazi.jsonnet';
 local fzf = import 'fzf.jsonnet';
 local doppler = import 'doppler.jsonnet';
 local neovim = import 'neovim.jsonnet';
+local grok = import 'grok.jsonnet';
 local node = import 'node.jsonnet';
 
 S.Merge([
@@ -37,6 +38,7 @@ S.Merge([
   fzf,
   doppler,
   neovim,
+  grok,
   node,
 ])
 
