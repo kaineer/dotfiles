@@ -3,6 +3,7 @@ dump/
 settings.txt
 .*
 !ansible/files/nvim/config/lua/plugins/git/.gitignore
+!ansible/files/bash/scripts/.gitignore
 
 ### Neovim config innards
 #
