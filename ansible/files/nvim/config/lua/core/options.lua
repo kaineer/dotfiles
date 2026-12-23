@@ -37,7 +37,7 @@ assign(vim.opt, {
 	wrap = true, -- code should not hide after right edge
 	termguicolors = true, -- because nord theme needs rgb colors
 
-	clipboard = "unnamedplus", -- system clipboard
+	-- clipboard = "unnamedplus", -- system clipboard
 
 	swapfile = false,
 	fileencoding = "utf-8",
@@ -48,6 +48,8 @@ assign(vim.opt, {
 
   laststatus = 0,
 })
+
+vim.opt.clipboard:append("unnamedplus")
 
 vim.opt.fillchars:append({ vert = "┃" })
 

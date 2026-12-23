@@ -17,4 +17,5 @@ each({
   "json",
   "terminal",
   "markdown",
+  "yaml",
 }, applyCmd)

@@ -12,6 +12,7 @@ local profiles = [
   'fzf',
   'node',
   'lig',
+  'lsi',
   'path',
   'containers',
   'ssh',

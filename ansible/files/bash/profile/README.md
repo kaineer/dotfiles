@@ -4,7 +4,7 @@ These are scripts sourced from .bashrc to keep shell settings modularized.
 
 # Q: How should I add new script to profile?
 
-Find profile.yml file and "Link profile files" task inside.
+Find profile.jsonnet file and "Link profile files" task inside.
 Then add your script name under "with_items:" key.
 
 # For each script

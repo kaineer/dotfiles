@@ -49,8 +49,7 @@ IMAGE_URL_KIND = BASE + "/routes/image?kind=image&appPlatform=web"
 
 DEFAULT_MODEL = "v11"
 # cocktail_v2, v6_mishka, v2025_10_16_cheburashka, v11
-DEFAULT_ASPECT = "16/9"
-# DEFAULT_ASPECT = "9/16"
+DEFAULT_ASPECT = "9/16"
 
 IMAGE_HOST_MARKER = "masterpiecer-images.s3.yandex.net"
 # Слоты генерации: имя заканчивается на -1 … -6 (до расширения).
@@ -209,8 +208,8 @@ def load_prompt(path: Path) -> dict:
         obj = json.loads(text)
         if isinstance(obj, dict) and "prompt" in obj:
             obj.setdefault("kind", "image")
-            obj.setdefault("aspectRatio", DEFAULT_ASPECT)
-            obj.setdefault("modelVersionID", DEFAULT_MODEL)
+            obj.setdefault("aspectRatio", aspect_ratio())
+            obj.setdefault("modelVersionID", model())
             obj.setdefault("withExtraImages", True)
             return obj
     except json.JSONDecodeError:
@@ -252,6 +251,9 @@ def build_session(parsed: dict) -> requests.Session:
 
 
 def post_image(session: requests.Session, payload: dict) -> requests.Response:
+    if os.environ.get("DEBUG") == "true":
+        body = json.dumps(payload, ensure_ascii=False, indent=2)
+        _write(f"[debug] POST body:\n{body}")
     return session.post(
         IMAGE_URL,
         params={"appPlatform": "web"},
@@ -704,12 +706,13 @@ def save_result(
     urls: list,
     outdir: Path,
     prompt_text: str | None,
-) -> None:
+) -> list[str]:
     """Скачать картинки и при наличии промпта обновить meta.yaml + уведомления."""
     saved_names = download_images(session, urls, outdir)
-    if prompt_text:
+    if saved_names and prompt_text:
         update_meta_yaml(outdir, prompt_text, batch_ids_from_names(saved_names))
         notify_complete(prompt_text)
+    return saved_names
 
 
 def watch_remote(
@@ -859,7 +862,9 @@ def main():
         prompt_text = payload.get("prompt")
     if not prompt_text:
         prompt_text = result_prompt
-    save_result(session, urls, args.outdir, prompt_text)
+    saved_names = save_result(session, urls, args.outdir, prompt_text)
+    if not saved_names:
+        raise RuntimeError("[dl] STOPPED: no files downloaded")
 
 if __name__ == "__main__":
     try:
