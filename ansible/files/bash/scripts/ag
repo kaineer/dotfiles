@@ -119,7 +119,7 @@ run_agent() {
   if [[ "$1" == "" ]]; then
     if compgen -G "$dir"/*/store.db >/dev/null; then
       _d "Continue session…"
-      agent --continue
+      agent --trust --continue
     else
       _d "Run new session for ${current_dir}…"
       agent --trust
