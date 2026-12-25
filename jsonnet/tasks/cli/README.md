@@ -25,7 +25,6 @@ CLI и shell на всех машинах. Сборка: `main.jsonnet` (пор�
 | `tmux.jsonnet` | конфиг tmux |
 | `starship.jsonnet` | starship (GitHub release) + конфиг |
 | `lf.jsonnet` | только удаление старого `~/bin/lf` (заменён yazi) |
-| `rustup.jsonnet` | rustup через install.sh |
 | `herdr.jsonnet` | herdr-app + Nord/mods symlink’и |
 | `neopane.jsonnet` | neopane v0.2.2 (`~/.local/bin`, скрипт в `ansible/files/neopane/`) |
 | `yazi.jsonnet` | yazi (cargo) + конфиг/плагины |

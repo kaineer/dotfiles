@@ -9,11 +9,11 @@
   },
   "project:current": {
     "dir": "/home/kaineer/devel/itc/frontend-game/",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "project:walk-map": {
     "dir": "/home/kaineer/devel/itc/maps/walk-map",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "gmail": {
     "url": "https://mail.google.com/mail/",
@@ -77,11 +77,11 @@
   },
   "project:testbench:client": {
     "dir": "/home/kaineer/devel/itc/test-bench/client",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "project:testbench:server": {
     "dir": "/home/kaineer/devel/itc/test-bench/server",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "gosuslugi.ru": {
     "url": "https://gosuslugi.ru/",
@@ -89,7 +89,7 @@
   },
   "project:touch-server": {
     "dir": "/home/kaineer/devel/itc/maps/touch-server",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "keep.google": {
     "url": "https://keep.google.com/",
@@ -221,39 +221,39 @@
   },
   "dev:police_ai": {
     "dir": "/home/kaineer/devel/itc/police_ai",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:nvim": {
     "dir": "/home/kaineer/git/config/dotfiles/ansible/files/nvim/config/",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:tmux": {
     "dir": "/home/kaineer/git/config/dotfiles/ansible/files/tmux/config/",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:git": {
     "dir": "/home/kaineer/git/config/dotfiles/ansible/files/git/",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:starship": {
     "dir": "/home/kaineer/git/config/dotfiles/ansible/files/starship/",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:profiles": {
     "dir": "/home/kaineer/git/config/dotfiles/ansible/files/bash/profile",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:yazi": {
     "dir": "/home/kaineer/.config/yazi",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:rofi": {
     "dir": "/home/kaineer/.config/rofi",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "cfg:herdr": {
     "dir": "/home/kaineer/.config/herdr-app",
-    "bin": "nvim"
+    "bin": "editor"
   },
   "translate:jp": {
     "url": "https://translate.google.com/?sl=ja&tl=ru&op=translate",
@@ -262,5 +262,9 @@
   "translate:en": {
     "url": "https://translate.google.com/?sl=ru&tl=en&op=translate",
     "bin": "open"
+  },
+  "cfg:lsi": {
+    "dir": "/home/kaineer/.config/lsi",
+    "bin": "editor"
   }
 }

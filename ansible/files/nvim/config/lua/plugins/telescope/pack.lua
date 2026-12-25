@@ -52,6 +52,18 @@ return {
 
     pkg.setup(settings)
 
+    -- Upstream leaves eventignore=all when the preview window is already
+    -- gone (scheduled set_buf fails), which kills filetype detection.
+    require("telescope.utils").win_set_buf_noautocmd = function(win, buf)
+      if not vim.api.nvim_win_is_valid(win) then
+        return
+      end
+      local save_ei = vim.o.eventignore
+      vim.o.eventignore = "all"
+      pcall(vim.api.nvim_win_set_buf, win, buf)
+      vim.o.eventignore = save_ei
+    end
+
     each({ "project", "ui-select" }, pkg.load_extension)
 
     local builtin = require("telescope.builtin")

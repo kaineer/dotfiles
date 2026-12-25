@@ -10,7 +10,6 @@ local ytdl = import 'ytdl.jsonnet';
 local tmux = import 'tmux.jsonnet';
 local starship = import 'starship.jsonnet';
 local lf = import 'lf.jsonnet';
-local rustup = import 'rustup.jsonnet';
 local herdr = import 'herdr.jsonnet';
 local neopane = import 'neopane.jsonnet';
 local yazi = import 'yazi.jsonnet';
@@ -31,7 +30,6 @@ S.Merge([
   tmux,
   starship,
   lf,
-  rustup,
   herdr,
   neopane,
   yazi,

@@ -85,7 +85,31 @@
     "ctrl-alt-g": "mod.open:gitview-tab",
     "ctrl-space o v": "mod.open:markdown-reader-pane",
     "ctrl-space ctrl-h": "mod.open:recent-closed",
-    "ctrl-space o w": "app.whats_new"
+    "ctrl-space o w": "app.whats_new",
+    "ctrl-shift-h": {
+      "command": "pane.resize",
+      "args": {
+        "direction": "left"
+      }
+    },
+    "ctrl-shift-l": {
+      "command": "pane.resize",
+      "args": {
+        "direction": "right"
+      }
+    },
+    "ctrl-shift-j": {
+      "command": "pane.resize",
+      "args": {
+        "direction": "down"
+      }
+    },
+    "ctrl-shift-k": {
+      "command": "pane.resize",
+      "args": {
+        "direction": "up"
+      }
+    }
   },
   "terminal": {
     "alt-h": "pane.go:left",

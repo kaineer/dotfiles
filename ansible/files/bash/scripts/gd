@@ -15,7 +15,7 @@
 
 CONFIG_FILE=$HOME/var/dir.json
 SOURCE_FILE=$(readlink -f $CONFIG_FILE)
-EDITOR=nvim
+EDITOR=${EDITOR:-nvim}
 
 usage() {
   echo "$(ansi yellow bold) » Go to Dir and...$(ansi reset)"
@@ -89,6 +89,10 @@ fzf_directory() {
     DIR=$(output_config | jq -r ".[\"${TARGET}\"].dir")
     URL=$(output_config | jq -r ".[\"${TARGET}\"].url")
     BIN=$(output_config | jq -r ".[\"${TARGET}\"].bin")
+
+    if [[ "$BIN" == "editor" ]]; then
+      BIN="$EDITOR"
+    fi
 
     if [[ "${URL}" != "null" ]]; then
       eval "$BIN $URL"
