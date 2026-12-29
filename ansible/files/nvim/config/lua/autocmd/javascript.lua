@@ -2,8 +2,8 @@
 
 local bindings = {
 	{ "<c-r>", ":!bun --check %<cr>" },
-	{ "<c-d>", ":lua vim.diagnostic.disable()<cr>" },
-	{ "<c-e>", ":lua vim.diagnostic.enable()<cr>" },
+	{ "<c-d>", ":lua vim.diagnostic.enable(false)<cr>" },
+	{ "<c-e>", ":lua vim.diagnostic.enable(true)<cr>" },
 }
 
 return {
