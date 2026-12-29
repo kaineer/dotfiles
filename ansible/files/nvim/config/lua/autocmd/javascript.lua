@@ -7,14 +7,14 @@ local bindings = {
 }
 
 return {
-	name = "Javascript",
-	config = function(cmd)
-		cmd("FileType", {
-			pattern = { "javascript", "typescript" },
-			callback = function()
-				vim.diagnostic.enable(false)
-				require("core.map").buffer(bindings, { silent = true })
-			end,
-		})
-	end,
+  name = "Javascript",
+  config = function(cmd)
+    cmd("FileType", {
+      pattern = { "javascript", "typescript" },
+      callback = function()
+        vim.diagnostic.enable(false)
+        require("core.map").buffer(bindings, { silent = true })
+      end,
+    })
+  end,
 }
